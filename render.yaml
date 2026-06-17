@@ -1,0 +1,14 @@
+# Free deploy on Render. Pair with a free Neon Postgres for persistence
+# (Render's free web disk is ephemeral, so SQLite would reset on restart).
+services:
+  - type: web
+    name: didactic-system-todo
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn main:app --host 0.0.0.0 --port $PORT
+    envVars:
+      - key: DATABASE_URL
+        sync: false          # paste your Neon Postgres connection string here
+      - key: APP_TOKEN
+        generateValue: true  # Render generates a secret; copy it into the GH secret + EV app

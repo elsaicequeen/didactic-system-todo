@@ -72,6 +72,29 @@ with SessionLocal() as db:
 
 app = FastAPI()
 
+# --- CORS so the Escape Velocity app (different origin) can call the API ---
+from fastapi.middleware.cors import CORSMiddleware
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],          # personal app; tighten to your origins if you like
+    allow_credentials=False,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+# --- Optional shared-secret guard. If APP_TOKEN is set (env / host secret),
+#     every /api/* call must send header  X-App-Token: <token>.  Leave unset for open local dev. ---
+from fastapi import Request
+from fastapi.responses import JSONResponse
+APP_TOKEN = os.getenv("APP_TOKEN")
+
+@app.middleware("http")
+async def _token_guard(request: Request, call_next):
+    if APP_TOKEN and request.url.path.startswith("/api") and request.method != "OPTIONS":
+        if request.headers.get("x-app-token") != APP_TOKEN:
+            return JSONResponse({"detail": "unauthorized"}, status_code=401)
+    return await call_next(request)
+
 
 def get_db():
     db = SessionLocal()
